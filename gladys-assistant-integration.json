@@ -3,177 +3,552 @@
   "type": "device",
   "name": "BC Hydro",
   "description": {
-    "en": "Tarif à deux paliers / TOU optionnel + consommation",
-    "fr": "Intégration BC Hydro pour Gladys Assistant.",
-    "de": "BC Hydro-Integration für Gladys Assistant.",
-    "es": "Integración de BC Hydro para Gladys Assistant."
+    "en": "Track BC Hydro usage, cost, Step 1/2 tier and optional TOU rates.",
+    "fr": "Suivez conso, coût, palier 1/2 et tarif TOU optionnel de BC Hydro.",
+    "de": "BC Hydro: Verbrauch, Kosten, Stufe 1/2 und optionaler TOU-Tarif.",
+    "es": "BC Hydro: consumo, coste, nivel 1/2 y tarifa TOU opcional."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-bc-hydro:1.0.0",
-  "gladys_version": ">=5.1.0",
+  "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-bc-hydro/main/cover.png",
   "categories": ["energy"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
+  "countries": ["CA"],
   "config_schema": [
     {
-      "key": "intro",
+      "key": "account_section",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "BC Hydro account",
+        "fr": "Compte BC Hydro",
+        "de": "BC-Hydro-Konto",
+        "es": "Cuenta de BC Hydro"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Sign-in used on the BC Hydro customer portal. Smart-meter data must be available on your account; it is published with about a day of delay.",
+        "fr": "Identifiants du portail client BC Hydro. Les données du compteur intelligent doivent être disponibles sur votre compte ; elles sont publiées avec environ un jour de retard.",
+        "de": "Anmeldedaten des BC-Hydro-Kundenportals. Die Daten des Smart Meters müssen in Ihrem Konto verfügbar sein; sie erscheinen mit etwa einem Tag Verzögerung.",
+        "es": "Credenciales del portal de clientes de BC Hydro. Los datos del contador inteligente deben estar disponibles en su cuenta; se publican con aproximadamente un día de retraso."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://app.bchydro.com",
+          "label": {
+            "en": "BC Hydro portal",
+            "fr": "Portail BC Hydro",
+            "de": "BC-Hydro-Portal",
+            "es": "Portal de BC Hydro"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
+      "key": "username",
+      "type": "string",
       "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "label": {
+        "en": "E-mail",
+        "fr": "E-mail",
+        "de": "E-Mail",
+        "es": "Correo electrónico"
+      },
+      "description": {
+        "en": "E-mail of your BC Hydro account.",
+        "fr": "E-mail de votre compte BC Hydro.",
+        "de": "E-Mail Ihres BC-Hydro-Kontos.",
+        "es": "Correo de su cuenta de BC Hydro."
+      },
+      "placeholder": {
+        "en": "name@example.com",
+        "fr": "nom@exemple.com",
+        "de": "name@beispiel.de",
+        "es": "nombre@ejemplo.com"
+      }
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
+      "key": "password",
+      "type": "secret",
       "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
+      },
+      "description": {
+        "en": "Password of your BC Hydro account.",
+        "fr": "Mot de passe de votre compte BC Hydro.",
+        "de": "Passwort Ihres BC-Hydro-Kontos.",
+        "es": "Contraseña de su cuenta de BC Hydro."
+      }
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "key": "rates_section",
+      "type": "section",
+      "label": {
+        "en": "Two-step rate",
+        "fr": "Tarif à deux paliers",
+        "de": "Zwei-Stufen-Tarif",
+        "es": "Tarifa de dos niveles"
+      },
+      "description": {
+        "en": "Step 1 is the first block of the billing period, at the lower price. The defaults are approximate: BC Hydro revises them each year, check your bill.",
+        "fr": "Le palier 1 est le premier bloc de la période de facturation, au prix le plus bas. Les valeurs par défaut sont approximatives : BC Hydro les révise chaque année, vérifiez votre facture.",
+        "de": "Stufe 1 ist der erste Block des Abrechnungszeitraums zum niedrigeren Preis. Die Standardwerte sind ungefähr: BC Hydro passt sie jährlich an, prüfen Sie Ihre Rechnung.",
+        "es": "El nivel 1 es el primer bloque del periodo de facturación, al precio más bajo. Los valores por defecto son aproximados: BC Hydro los revisa cada año, consulte su factura."
+      }
+    },
+    {
+      "key": "step1_threshold_per_day",
+      "type": "number",
+      "label": {
+        "en": "Step 1 allowance (kWh/day)",
+        "fr": "Palier 1 (kWh/jour)",
+        "de": "Stufe 1 (kWh/Tag)",
+        "es": "Nivel 1 (kWh/día)"
+      },
+      "description": {
+        "en": "kWh per day at the Step 1 price (1,350 kWh per 60 days = 22.5).",
+        "fr": "kWh par jour au prix du palier 1 (1 350 kWh par 60 jours = 22,5).",
+        "de": "kWh pro Tag zum Stufe-1-Preis (1.350 kWh pro 60 Tage = 22,5).",
+        "es": "kWh por día al precio del nivel 1 (1.350 kWh por 60 días = 22,5)."
+      },
       "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "default": 22.5,
+      "min": 1,
+      "max": 200
+    },
+    {
+      "key": "step1_rate",
+      "type": "number",
+      "label": {
+        "en": "Step 1 price ($/kWh)",
+        "fr": "Prix palier 1 ($/kWh)",
+        "de": "Preis Stufe 1 ($/kWh)",
+        "es": "Precio nivel 1 ($/kWh)"
+      },
+      "description": {
+        "en": "Price per kWh in Step 1, in Canadian dollars.",
+        "fr": "Prix du kWh au palier 1, en dollars canadiens.",
+        "de": "Preis pro kWh in Stufe 1, in kanadischen Dollar.",
+        "es": "Precio por kWh en el nivel 1, en dólares canadienses."
+      },
+      "required": false,
+      "default": 0.0959,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "key": "step2_rate",
+      "type": "number",
+      "label": {
+        "en": "Step 2 price ($/kWh)",
+        "fr": "Prix palier 2 ($/kWh)",
+        "de": "Preis Stufe 2 ($/kWh)",
+        "es": "Precio nivel 2 ($/kWh)"
+      },
+      "description": {
+        "en": "Price per kWh in Step 2, in Canadian dollars.",
+        "fr": "Prix du kWh au palier 2, en dollars canadiens.",
+        "de": "Preis pro kWh in Stufe 2, in kanadischen Dollar.",
+        "es": "Precio por kWh en el nivel 2, en dólares canadienses."
+      },
+      "required": false,
+      "default": 0.1408,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "key": "tou_section",
+      "type": "section",
+      "label": {
+        "en": "Time-of-Use rate (optional)",
+        "fr": "Tarif TOU (facultatif)",
+        "de": "Zeitvariabler Tarif (optional)",
+        "es": "Tarifa por franjas TOU (opcional)"
+      },
+      "description": {
+        "en": "If you are on the optional TOU rate, turn it on: costs and rates then follow the peak and off-peak hours below instead of the two steps.",
+        "fr": "Si vous avez le tarif TOU facultatif, activez-le : coûts et tarifs suivent alors les heures de pointe et creuses ci-dessous au lieu des deux paliers.",
+        "de": "Wenn Sie den optionalen TOU-Tarif haben, aktivieren Sie ihn: Kosten und Preise folgen dann den Spitzen- und Nebenzeiten unten statt den zwei Stufen.",
+        "es": "Si tiene la tarifa TOU opcional, actívela: costes y tarifas seguirán las horas punta y valle de abajo en lugar de los dos niveles."
+      }
+    },
+    {
+      "key": "tou_enabled",
+      "type": "boolean",
+      "required": false,
+      "default": false,
+      "label": {
+        "en": "Use the TOU rate",
+        "fr": "Utiliser le tarif TOU",
+        "de": "TOU-Tarif verwenden",
+        "es": "Usar la tarifa TOU"
+      }
+    },
+    {
+      "key": "tou_peak_start",
+      "type": "number",
+      "label": {
+        "en": "Peak starts at (hour)",
+        "fr": "Début de pointe (heure)",
+        "de": "Spitze ab (Stunde)",
+        "es": "Inicio punta (hora)"
+      },
+      "description": {
+        "en": "Local hour (0-23) when the peak period starts.",
+        "fr": "Heure locale (0-23) du début de la période de pointe.",
+        "de": "Ortszeit (0-23), zu der die Spitzenzeit beginnt.",
+        "es": "Hora local (0-23) en que empieza el periodo punta."
+      },
+      "required": false,
+      "default": 16,
+      "min": 0,
+      "max": 23
+    },
+    {
+      "key": "tou_peak_end",
+      "type": "number",
+      "label": {
+        "en": "Peak ends at (hour)",
+        "fr": "Fin de pointe (heure)",
+        "de": "Spitze bis (Stunde)",
+        "es": "Fin punta (hora)"
+      },
+      "description": {
+        "en": "Local hour (0-23) when the peak period ends.",
+        "fr": "Heure locale (0-23) de la fin de la période de pointe.",
+        "de": "Ortszeit (0-23), zu der die Spitzenzeit endet.",
+        "es": "Hora local (0-23) en que termina el periodo punta."
+      },
+      "required": false,
+      "default": 21,
+      "min": 0,
+      "max": 23
+    },
+    {
+      "key": "tou_peak_rate",
+      "type": "number",
+      "label": {
+        "en": "Peak price ($/kWh)",
+        "fr": "Prix de pointe ($/kWh)",
+        "de": "Spitzenpreis ($/kWh)",
+        "es": "Precio punta ($/kWh)"
+      },
+      "description": {
+        "en": "Price per kWh during peak hours.",
+        "fr": "Prix du kWh aux heures de pointe.",
+        "de": "Preis pro kWh zur Spitzenzeit.",
+        "es": "Precio por kWh en horas punta."
+      },
+      "required": false,
+      "default": 0.2,
+      "min": 0,
+      "max": 5
+    },
+    {
+      "key": "tou_off_peak_rate",
+      "type": "number",
+      "label": {
+        "en": "Off-peak price ($/kWh)",
+        "fr": "Prix creuses ($/kWh)",
+        "de": "Preis Nebenzeit ($/kWh)",
+        "es": "Precio valle ($/kWh)"
+      },
+      "description": {
+        "en": "Price per kWh outside the peak hours.",
+        "fr": "Prix du kWh hors heures de pointe.",
+        "de": "Preis pro kWh außerhalb der Spitzenzeit.",
+        "es": "Precio por kWh fuera de las horas punta."
+      },
+      "required": false,
+      "default": 0.08,
+      "min": 0,
+      "max": 5
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de lecture (s)",
+        "de": "Abfrageintervall (s)",
+        "es": "Intervalo de lectura (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often BC Hydro is read, in seconds. Its data moves once a day: do not go too low.",
+        "fr": "Fréquence de lecture de BC Hydro, en secondes. Ses données évoluent une fois par jour : ne descendez pas trop bas.",
+        "de": "Wie oft BC Hydro abgefragt wird, in Sekunden. Die Daten ändern sich einmal täglich: nicht zu niedrig wählen.",
+        "es": "Con qué frecuencia se lee BC Hydro, en segundos. Sus datos cambian una vez al día: no lo baje demasiado."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 3600,
+      "min": 900,
+      "max": 86400
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "tier_changed",
+      "label": {
+        "en": "Tier changed",
+        "fr": "Palier changé",
+        "de": "Stufe gewechselt",
+        "es": "Nivel cambiado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The billing period moved to Step 1 or Step 2.",
+        "fr": "La période de facturation est passée au palier 1 ou 2.",
+        "de": "Der Abrechnungszeitraum wechselte zu Stufe 1 oder 2.",
+        "es": "El periodo de facturación pasó al nivel 1 o 2."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Account",
+            "fr": "Compte",
+            "de": "Konto",
+            "es": "Cuenta"
+          }
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "key": "tier",
+          "type": "select",
+          "label": {
+            "en": "New tier",
+            "fr": "Nouveau palier",
+            "de": "Neue Stufe",
+            "es": "Nuevo nivel"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "step1",
+              "label": {
+                "en": "Step 1",
+                "fr": "Palier 1",
+                "de": "Stufe 1",
+                "es": "Nivel 1"
+              }
+            },
+            {
+              "value": "step2",
+              "label": {
+                "en": "Step 2",
+                "fr": "Palier 2",
+                "de": "Stufe 2",
+                "es": "Nivel 2"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "tier",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "New tier",
+            "fr": "Nouveau palier",
+            "de": "Neue Stufe",
+            "es": "Nuevo nivel"
+          }
+        },
+        {
+          "key": "previous_tier",
+          "type": "string",
+          "label": {
+            "en": "Previous tier",
+            "fr": "Palier précédent",
+            "de": "Vorherige Stufe",
+            "es": "Nivel anterior"
+          }
+        },
+        {
+          "key": "period_kwh",
+          "type": "number",
+          "label": {
+            "en": "Period consumption (kWh)",
+            "fr": "Conso. de la période (kWh)",
+            "de": "Verbrauch Zeitraum (kWh)",
+            "es": "Consumo del periodo (kWh)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "tou_period_changed",
+      "label": {
+        "en": "TOU period changed",
+        "fr": "Période TOU changée",
+        "de": "TOU-Zeit gewechselt",
+        "es": "Periodo TOU cambiado"
+      },
+      "description": {
+        "en": "The TOU rate entered or left the peak hours.",
+        "fr": "Le tarif TOU est entré ou sorti des heures de pointe.",
+        "de": "Der TOU-Tarif begann oder beendete die Spitzenzeit.",
+        "es": "La tarifa TOU entró o salió de las horas punta."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Account",
+            "fr": "Compte",
+            "de": "Konto",
+            "es": "Cuenta"
+          }
+        },
+        {
+          "key": "period",
+          "type": "select",
+          "label": {
+            "en": "New period",
+            "fr": "Nouvelle période",
+            "de": "Neue Zeit",
+            "es": "Nuevo periodo"
+          },
+          "options": [
+            {
+              "value": "peak",
+              "label": {
+                "en": "Peak",
+                "fr": "Pointe",
+                "de": "Spitze",
+                "es": "Punta"
+              }
+            },
+            {
+              "value": "off_peak",
+              "label": {
+                "en": "Off-peak",
+                "fr": "Creuses",
+                "de": "Nebenzeit",
+                "es": "Valle"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "period",
+          "type": "string",
+          "label": {
+            "en": "New period",
+            "fr": "Nouvelle période",
+            "de": "Neue Zeit",
+            "es": "Nuevo periodo"
+          }
+        },
+        {
+          "key": "rate",
+          "type": "number",
+          "label": {
+            "en": "Price ($/kWh)",
+            "fr": "Prix ($/kWh)",
+            "de": "Preis ($/kWh)",
+            "es": "Precio ($/kWh)"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_usage",
+      "label": {
+        "en": "Refresh BC Hydro data",
+        "fr": "Actualiser les données BC Hydro",
+        "de": "BC-Hydro-Daten aktualisieren",
+        "es": "Actualizar datos de BC Hydro"
       },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
+      "description": {
+        "en": "Read BC Hydro now and return the tier and the consumption.",
+        "fr": "Lit BC Hydro maintenant et renvoie le palier et la consommation.",
+        "de": "Liest BC Hydro jetzt und liefert Stufe und Verbrauch.",
+        "es": "Lee BC Hydro ahora y devuelve el nivel y el consumo."
+      },
+      "timeout_seconds": 60,
       "outputs": [
         {
-          "key": "signalled",
+          "key": "refreshed",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Data refreshed",
+            "fr": "Données actualisées",
+            "de": "Daten aktualisiert",
+            "es": "Datos actualizados"
+          }
+        },
+        {
+          "key": "tier",
+          "type": "string",
+          "label": {
+            "en": "Tier",
+            "fr": "Palier",
+            "de": "Stufe",
+            "es": "Nivel"
+          }
+        },
+        {
+          "key": "daily_kwh",
+          "type": "number",
+          "label": {
+            "en": "Latest day (kWh)",
+            "fr": "Dernier jour (kWh)",
+            "de": "Letzter Tag (kWh)",
+            "es": "Último día (kWh)"
+          }
+        },
+        {
+          "key": "period_kwh",
+          "type": "number",
+          "label": {
+            "en": "Period (kWh)",
+            "fr": "Période (kWh)",
+            "de": "Zeitraum (kWh)",
+            "es": "Periodo (kWh)"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "bc_hydro_status",
+      "label": {
+        "en": "BC Hydro",
+        "fr": "BC Hydro",
+        "de": "BC Hydro",
+        "es": "BC Hydro"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Daily use and cost, tier, Step 1 usage, rate and TOU period.",
+        "fr": "Conso et coût du jour, palier, usage du palier 1, tarif et période TOU.",
+        "de": "Tagesverbrauch und -kosten, Stufe, Stufe-1-Nutzung, Tarif und TOU-Zeit.",
+        "es": "Uso y coste diarios, nivel, uso del nivel 1, tarifa y periodo TOU."
+      },
+      "icon": "zap",
+      "action_timeout_seconds": 60
     }
   ]
 }

@@ -1,45 +1,57 @@
 // -----------------------------------------------------------------------------
-// Integration configuration.
-//
-// The configuration is filled in by the user in Gladys, from the `config_schema`
-// declared in `gladys-assistant-integration.json`. The SDK fetches it for you
-// (`gladys.getConfig()`) and notifies you of every change through
-// `gladys.onConfigUpdated()`.
-//
-// This module only provides defaults and normalizes the received object, so the
-// rest of the code never has to deal with `undefined`.
+// Integration configuration, filled in by the user in Gladys from the
+// `config_schema` of `gladys-assistant-integration.json`. This module provides
+// the defaults and normalizes the received object, so the rest of the code
+// never has to deal with `undefined`.
 // -----------------------------------------------------------------------------
 
-// Defaults: they MUST stay consistent with the `default` values declared in the
-// `config_schema` of the manifest.
+// Defaults: they MUST stay consistent with the `default` values of the
+// manifest `config_schema`. Prices are in CAD per kWh and are approximate:
+// BC Hydro revises them every April, the user can adjust them.
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
+  // Step 1 allowance: 1 350 kWh per 60-day billing period = 22.5 kWh per day.
+  step1_threshold_per_day: 22.5,
+  step1_rate: 0.0959,
+  step2_rate: 0.1408,
+  tou_enabled: false,
+  tou_peak_start: 16,
+  tou_peak_end: 21,
+  tou_peak_rate: 0.2,
+  tou_off_peak_rate: 0.08,
+  // Seconds between two reads. BC Hydro publishes a day at a time: one hour is plenty.
+  poll_frequency: 3600,
+  username: '',
+  password: '',
 };
+
+const NUMBER_KEYS = [
+  'step1_threshold_per_day',
+  'step1_rate',
+  'step2_rate',
+  'tou_peak_start',
+  'tou_peak_end',
+  'tou_peak_rate',
+  'tou_off_peak_rate',
+  'poll_frequency',
+];
 
 /**
  * Merge the user config with the defaults.
  * @param {Record<string, unknown>} raw config returned by the SDK
  */
 export function normalizeConfig(raw = {}) {
-  return {
-    ...DEFAULT_CONFIG,
-    ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
-  };
+  const config = { ...DEFAULT_CONFIG, ...raw };
+  for (const key of NUMBER_KEYS) {
+    const given = raw[key] === '' || raw[key] === null ? undefined : raw[key];
+    const value = Number(given ?? DEFAULT_CONFIG[key]);
+    // An emptied field arrives as '' / NaN: fall back to the default.
+    config[key] = Number.isFinite(value) ? value : DEFAULT_CONFIG[key];
+  }
+  config.tou_enabled = raw.tou_enabled === true || raw.tou_enabled === 'true';
+  config.username = typeof raw.username === 'string' ? raw.username.trim() : '';
+  config.password = typeof raw.password === 'string' ? raw.password : '';
+  return config;
 }
+
+/** Are the BC Hydro credentials filled in? */
+export const hasCredentials = (config) => Boolean(config.username && config.password);
