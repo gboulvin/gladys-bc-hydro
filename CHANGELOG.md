@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-02
+
 ### Added
 
 - First version of the BC Hydro integration, created from the Gladys JavaScript template: a BC Hydro account device (latest daily consumption and cost, billing period consumption, current rate, tier), the two-step (Step 1 / Step 2) rate and the optional Time-of-Use rate, with configurable prices.
@@ -24,4 +26,5 @@ the notes of the version's GitHub Release.
 
 - The template demo devices, `src/weather.js` and their manifest entries, tests and documentation.
 
-[Unreleased]: https://github.com/gboulvin/gladys-bc-hydro/commits/main
+[Unreleased]: https://github.com/gboulvin/gladys-bc-hydro/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/gboulvin/gladys-bc-hydro/releases/tag/v1.1.0
