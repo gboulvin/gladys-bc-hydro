@@ -16,15 +16,19 @@ export const TIME_ZONE = 'America/Vancouver';
 export const TIERS = { STEP_1: 'step1', STEP_2: 'step2' };
 export const RATE_PERIODS = { PEAK: 'peak', OFF_PEAK: 'off_peak', STEPPED: 'stepped' };
 
+// Intl formatters hold native memory the GC does not see: build it once and
+// reuse it rather than creating one at every call.
+const LOCAL_PARTS = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  hourCycle: 'h23',
+});
+
 const partsOf = (date) => {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date);
+  const parts = LOCAL_PARTS.formatToParts(date);
   const get = (type) => parts.find((p) => p.type === type).value;
   return { day: `${get('year')}-${get('month')}-${get('day')}`, hour: Number(get('hour')) };
 };
